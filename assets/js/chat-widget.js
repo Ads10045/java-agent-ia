@@ -22,27 +22,48 @@ function toggleChat() {
 
 launcher.addEventListener('click', toggleChat);
 
-// Reconnaissance Vocale
+// Reconnaissance Vocale - Multilingue avec affichage en temps réel
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SpeechRecognition) {
     const recognition = new SpeechRecognition();
-    recognition.lang = 'fr-FR';
-    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.interimResults = true; // Afficher le texte en temps réel
+    // Pas de lang défini = détection automatique de la langue du navigateur
 
     recognition.onstart = () => {
         voiceIndicator.classList.remove('hidden');
         voiceBtn.classList.add('text-rose-500', 'bg-rose-50');
+        userInput.placeholder = "🎙️ Je vous écoute...";
     };
 
     recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        // Afficher le texte transcrit dans le champ de saisie
         userInput.value = transcript;
-        sendMessage();
+        
+        // Si c'est le résultat final, afficher comme message utilisateur
+        if (event.results[event.results.length - 1].isFinal) {
+            addMessage(transcript, 'user');
+            userInput.value = '';
+            // Envoyer automatiquement après la fin de la parole
+            sendMessageFromVoice(transcript);
+        }
     };
 
     recognition.onend = () => {
         voiceIndicator.classList.add('hidden');
         voiceBtn.classList.remove('text-rose-500', 'bg-rose-50');
+        userInput.placeholder = "Écrivez votre message...";
+    };
+
+    recognition.onerror = (event) => {
+        console.log("Erreur reconnaissance vocale:", event.error);
+        voiceIndicator.classList.add('hidden');
+        voiceBtn.classList.remove('text-rose-500', 'bg-rose-50');
+        userInput.placeholder = "Écrivez votre message...";
     };
 
     voiceBtn.addEventListener('click', () => {
@@ -51,6 +72,30 @@ if (SpeechRecognition) {
 } else {
     voiceBtn.style.display = 'none';
     console.log("Speech recognition not supported");
+}
+
+// Fonction séparée pour envoi vocal (évite double affichage)
+async function sendMessageFromVoice(text) {
+    if (!text.trim()) return;
+
+    typingIndicator.classList.remove('hidden');
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+    try {
+        const response = await fetch('http://localhost:7070/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+        addMessage(data.response, 'ai');
+    } catch (error) {
+        addMessage("Désolé, une erreur est survenue lors de la connexion au serveur.", 'ai');
+    } finally {
+        typingIndicator.classList.add('hidden');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
 }
 
 async function sendMessage() {
