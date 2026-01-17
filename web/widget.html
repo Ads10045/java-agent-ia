@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Widget Agent IA - Voice Enabled</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .anim-fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center">
+
+    <div class="text-center">
+        <h1 class="text-4xl font-bold text-slate-800 mb-4">Interface Intégrée</h1>
+        <p class="text-slate-500">Posez vos questions à l'IA, par écrit ou par la voix.</p>
+    </div>
+
+    <!-- Chat Widget Container -->
+    <div id="ai-chat-widget" class="fixed bottom-8 right-8 z-50">
+        
+        <!-- Launcher (Floating Action Button) -->
+        <button id="chat-launcher" class="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-violet-500 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all duration-300 group">
+            <img src="../assets/images/bot-icon.png" alt="Bot Icon" class="w-12 h-12 object-cover rounded-full group-hover:rotate-12 transition-transform">
+        </button>
+        
+        <!-- Chat Window -->
+        <div id="chat-window" class="absolute bottom-20 right-0 w-[400px] h-[600px] glass-effect rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] hidden flex-col overflow-hidden origin-bottom-right transition-all duration-300">
+            
+            <!-- Custom Header -->
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-500 p-6 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-4">
+                    <div class="w-11 h-11 bg-white/20 rounded-full p-0.5 flex items-center justify-center border border-white/30">
+                        <img src="../assets/images/bot-icon.png" alt="Bot Icon" class="w-full h-full object-cover rounded-full">
+                    </div>
+                    <div>
+                        <h3 class="text-white font-bold text-lg leading-tight">Chat IA</h3>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                            <span class="text-white/80 text-xs font-medium uppercase tracking-wider">En ligne</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="toggleChat()" class="text-white/60 hover:text-white hover:bg-white/10 p-2 rounded-lg transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-white/30">
+                <div class="flex flex-col gap-1 ai-message anim-fade-in">
+                    <div class="bg-white border border-slate-100 text-slate-700 px-4 py-3 rounded-2xl rounded-bl-sm shadow-sm max-w-[85%] text-sm leading-relaxed">
+                        Bonjour ! Je suis votre assistant. Cliquez sur le micro pour me parler !
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-medium ml-1">IA • À l'instant</span>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden px-6 py-2 pb-4">
+                <div class="flex gap-1 items-center">
+                    <div class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                    <div class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                    <div class="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce"></div>
+                    <span class="text-xs text-indigo-400 ml-2 font-medium italic">L'IA prépare sa réponse...</span>
+                </div>
+            </div>
+
+            <!-- Voice Info Indicator -->
+            <div id="voice-indicator" class="hidden px-6 py-2 pb-4">
+                <div class="flex gap-2 items-center text-rose-500">
+                    <span class="relative flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                    </span>
+                    <span class="text-xs font-medium italic">Je vous écoute...</span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-6 bg-white/50 border-t border-white/40">
+                <div class="bg-white rounded-2xl border border-slate-200 p-2 flex items-center gap-2 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500/50 transition-all">
+                    <input type="text" id="user-input" placeholder="Écrivez votre message..." class="flex-1 bg-transparent border-none outline-none px-4 py-2 text-sm text-slate-700 placeholder:text-slate-400">
+                    
+                    <!-- Microphone Button -->
+                    <button id="voice-btn" class="p-3 text-slate-400 hover:text-rose-500 hover:bg-rose-50/50 rounded-xl transition-all active:scale-95" title="Parler">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                        </svg>
+                    </button>
+
+                    <button id="send-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-xl transition-all shadow-lg active:scale-95 disabled:opacity-50">
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cache-busting dynamique optimisé
+        const v = Date.now();
+        document.querySelectorAll('img, script[src*="/assets/"]').forEach(el => {
+            const attr = el.tagName === 'IMG' ? 'src' : 'src';
+            if (el[attr] && !el[attr].includes('?')) el[attr] += '?v=' + v;
+        });
+    </script>
+    <script src="../assets/js/chat-widget.js"></script>
+</body>
+</html>
