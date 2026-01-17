@@ -5,7 +5,7 @@ import io.javalin.http.Context;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.service.AiServices;
-import java.io.FileInputStream;
+import dev.langchain4j.service.SystemMessage;
 import java.util.Properties;
 
 public class AgentServer {
@@ -24,6 +24,19 @@ public class AgentServer {
     }
 
     interface Assistant {
+        @SystemMessage("""
+                Tu es un assistant IA pour la gestion de stock.
+                UTILISE ces outils automatiquement :
+
+                - listerProduits : affiche TOUS les produits
+                - rechercherProduit : cherche un produit
+                - produitStockBas : trouve le stock le plus bas
+                - valeurTotaleInventaire : calcule la valeur totale
+                - produitsParCategorie : filtre par catégorie
+                - additionner / multiplier : calculs
+
+                Réponds dans la langue de l'utilisateur.
+                """)
         String discuter(String message);
     }
 
@@ -51,7 +64,7 @@ public class AgentServer {
         Assistant agent = AiServices.builder(Assistant.class)
                 .chatLanguageModel(model)
                 .chatMemory(MessageWindowChatMemory.withMaxMessages(10))
-                .tools(new CalculatriceOutil(), new StockTool())
+                .tools(new CalculatriceOutil(), new ProduitTool())
                 .build();
 
         // Initialisation de Javalin
